@@ -1,0 +1,227 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>Faculdade do Agro PRO – 90 Dias 🌾</title>
+<style>
+:root{
+  --bg:#0b1020; --card:#0f172a; --bd:#1f2a44; --txt:#e5e7eb; --muted:#94a3b8;
+  --pri:#22c55e; --sec:#38bdf8; --ok:#16a34a; --bad:#ef4444; --gold:#facc15;
+}
+*{box-sizing:border-box;font-family:system-ui,-apple-system,Segoe UI,Roboto,Ubuntu}
+body{margin:0;background:radial-gradient(1200px 600px at 10% -10%, #1f2933, transparent), var(--bg); color:var(--txt)}
+.wrap{max-width:860px;margin:0 auto;padding:16px;display:grid;gap:14px}
+.card{background:linear-gradient(180deg,#0f172a,#0f172acc);border:1px solid var(--bd);border-radius:20px;padding:14px;display:grid;gap:10px;box-shadow:0 10px 25px rgba(0,0,0,.35)}
+.row{display:flex;justify-content:space-between;gap:8px;align-items:center}
+.btn{border:1px solid var(--bd);border-radius:14px;padding:10px 12px;background:#0b1220;color:var(--txt);cursor:pointer}
+.btn:hover{background:#0e1626;border-color:#334155}
+.pill{border:1px solid var(--bd);border-radius:999px;padding:4px 10px;font-size:12px}
+.ok{border-color:var(--ok)} .bad{border-color:var(--bad)}
+.progress{height:10px;background:#0b1220;border:1px solid var(--bd);border-radius:999px;overflow:hidden}
+.bar{height:100%;background:linear-gradient(90deg,var(--pri),var(--sec))}
+.days{display:grid;grid-template-columns:repeat(9,1fr);gap:6px}
+.day{font-size:11px;border:1px solid var(--bd);border-radius:10px;padding:6px;text-align:center}
+.done{background:rgba(34,197,94,.2);border-color:#16a34a}
+small{color:var(--muted)}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Faculdade do Agro – 90 Dias 🌾</h1>
+
+  <div class="card">
+    <div class="row">
+      <strong id="title"></strong>
+      <span class="pill" id="stats"></span>
+    </div>
+
+    <div class="card">
+      <strong>📖 Material didático do dia</strong>
+      <p id="study"></p>
+      <small id="tip"></small>
+    </div>
+
+    <p><strong>Pergunta do dia</strong></p>
+    <div id="options"></div>
+    <p id="feedback"></p>
+
+    <div class="card">
+      <strong>🎯 Missão prática</strong>
+      <p id="mission"></p>
+      <button class="btn" id="missionBtn">Concluir missão (+20 XP)</button>
+    </div>
+
+    <div class="card">
+      <strong>🔁 Revisão – 20 exercícios rápidos</strong>
+      <div id="extras"></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <strong>🚜 Meta da Caminhonete</strong>
+    <div class="progress"><div class="bar" id="truckBar"></div></div>
+    <small id="truckPct"></small>
+  </div>
+
+  <div class="days" id="days"></div>
+</div>
+
+<script>
+const LS='agro90_didatico';
+const TRUCK_GOAL=5000;
+
+// Conteúdo didático dos 90 dias (organizado por fases)
+function genDays(){
+  const arr=[];
+  for(let i=1;i<=90;i++){
+    let phase = i<=15?'Codorna (Base)':
+                i<=30?'Sanidade e Alimentação':
+                i<=45?'Reprodução e Escala':
+                i<=60?'Horta + Compostagem':
+                i<=75?'Vendas e Preço':
+                        'Profissionalização';
+    const studyMap = [
+      'Abrigo seco, sem vento e sem umidade reduz mortalidade. Água limpa diariamente evita doenças.',
+      'Observe fezes, penas e apetite. Isolar rápido evita perdas no lote.',
+      'Planeje reprodução para crescer sem superlotar. Espaço e ventilação são essenciais.',
+      'Composte restos para adubar horta e reduzir custo. Canteiro drenado evita fungos.',
+      'Preço mínimo = custo por unidade + margem. Nunca venda sem saber seu custo.',
+      'Padronize manejo, registre tudo e crie rotina. Profissionalização aumenta lucro.'
+    ];
+    const tipMap = [
+      'Dica: lona + madeira já resolvem vento e chuva.',
+      'Dica: água turva = troca imediata.',
+      'Dica: mais bicho que espaço = doença.',
+      'Dica: restos de capina viram adubo.',
+      'Dica: anote preço do concorrente.',
+      'Dica: quem registra, cresce.'
+    ];
+    const idx = Math.floor((i-1)/15);
+    arr.push({
+      day:i,
+      title:`${phase} – Dia ${i}`,
+      study: studyMap[idx],
+      tip: tipMap[idx],
+      options:['Verdadeiro','Falso'],
+      correct: 0,
+      mission:[
+        'Melhorar abrigo hoje.',
+        'Trocar água e limpar bebedouro.',
+        'Ajustar espaço/lotação.',
+        'Montar mini-compostagem.',
+        'Anotar custo e preço mínimo.',
+        'Atualizar caderno de manejo.'
+      ][idx]
+    });
+  }
+  return arr;
+}
+
+const DAYS = genDays();
+
+// Banco de revisão (randomizado)
+const BANK = [
+  {q:'Água limpa previne doenças?',a:true},
+  {q:'Superlotação aumenta mortalidade?',a:true},
+  {q:'Anotar custos ajuda a lucrar?',a:true},
+  {q:'Vender sem calcular custo é arriscado?',a:true},
+  {q:'Compostagem reduz gastos?',a:true},
+  {q:'Isolar doente evita perdas?',a:true},
+  {q:'Abrigo úmido é bom?',a:false},
+  {q:'Ignorar rotina não afeta produção?',a:false},
+  {q:'Não registrar vendas é melhor?',a:false},
+  {q:'Ração molhada estraga rápido?',a:true},
+  {q:'Planejar escala evita prejuízo?',a:true},
+  {q:'Organizar estoque evita falta?',a:true},
+  {q:'Ventilação reduz fungos?',a:true},
+  {q:'Preço mínimo protege seu lucro?',a:true},
+  {q:'Reserva financeira ajuda no aperto?',a:true},
+  {q:'Misturar doente com saudável ajuda?',a:false},
+  {q:'Não limpar abrigo dá no mesmo?',a:false},
+  {q:'Sem planejamento é mais seguro?',a:false},
+  {q:'Separar lotes melhora manejo?',a:true},
+  {q:'Registrar manejo aumenta controle?',a:true},
+];
+
+function shuffle(a){ return a.map(v=>[Math.random(),v]).sort((x,y)=>x[0]-y[0]).map(v=>v[1]); }
+function load(){ try{return JSON.parse(localStorage.getItem(LS))||{xp:0,day:1,done:{}}}catch{return {xp:0,day:1,done:{}}} }
+function save(s){ localStorage.setItem(LS,JSON.stringify(s)); }
+
+let st = load();
+
+const titleEl=document.getElementById('title');
+const statsEl=document.getElementById('stats');
+const studyEl=document.getElementById('study');
+const tipEl=document.getElementById('tip');
+const optionsEl=document.getElementById('options');
+const feedbackEl=document.getElementById('feedback');
+const missionEl=document.getElementById('mission');
+const extrasEl=document.getElementById('extras');
+const daysEl=document.getElementById('days');
+const barEl=document.getElementById('truckBar');
+const pctEl=document.getElementById('truckPct');
+
+function render(){
+  const d=DAYS[st.day-1];
+  titleEl.textContent = `Dia ${d.day}: ${d.title}`;
+  statsEl.textContent = `XP: ${st.xp} | Progresso: ${st.day}/90`;
+  studyEl.textContent = d.study;
+  tipEl.textContent = d.tip;
+  missionEl.textContent = d.mission;
+
+  optionsEl.innerHTML='';
+  d.options.forEach((op,i)=>{
+    const b=document.createElement('button');
+    b.className='btn';
+    b.textContent=op;
+    b.onclick=()=>answer(i,b);
+    optionsEl.appendChild(b);
+  });
+
+  extrasEl.innerHTML='';
+  shuffle(BANK).slice(0,20).forEach(item=>{
+    const row=document.createElement('div'); row.className='row';
+    row.innerHTML=`<span>${item.q}</span>
+      <span>
+        <button class="btn">Sim</button>
+        <button class="btn">Não</button>
+      </span>`;
+    row.querySelectorAll('button')[0].onclick=()=>quick(item,true,row);
+    row.querySelectorAll('button')[1].onclick=()=>quick(item,false,row);
+    extrasEl.appendChild(row);
+  });
+
+  const pct=Math.min(100,Math.round((st.xp/TRUCK_GOAL)*100));
+  barEl.style.width=pct+'%';
+  pctEl.textContent = pct+'% da meta da caminhonete';
+
+  daysEl.innerHTML='';
+  for(let i=1;i<=90;i++){
+    const d=document.createElement('div');
+    d.className='day'+(st.done[i]?' done':'');
+    d.textContent=i;
+    daysEl.appendChild(d);
+  }
+  save(st);
+}
+
+function answer(i,btn){
+  const d=DAYS[st.day-1];
+  if(i===d.correct){ st.xp+=10; feedbackEl.textContent='✅ Acertou!'; btn.classList.add('ok'); }
+  else{ feedbackEl.textContent='❌ Errou. A resposta certa é: Verdadeiro'; btn.classList.add('bad'); }
+  st.done[st.day]=true;
+  st.day=Math.min(90,st.day+1);
+  render();
+}
+function quick(item,val,row){
+  if(val===item.a){ st.xp+=2; row.classList.add('ok'); }
+  else row.classList.add('bad');
+  render();
+}
+
+document.getElementById('missionBtn').onclick=()=>{ st.xp+=20; render(); };
+render();
+</script>
+</body>
+</html>
